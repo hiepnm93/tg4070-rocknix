@@ -38,7 +38,11 @@ Steam chạy (Proton ARM64 + FEX), game Android đã chép sang được.
    `fastboot flash abl_*` **không được** (bootloader gốc trả `unknown command`) → ghi bằng `dd` từ trong Android
    với `adb root`: `tools/android-openabl.sh` rồi nâng lên v1.3 bằng `tools/android-openabl-upgrade.sh`.
 3. Giữ **Vol−** lúc bật nguồn → menu OpenABL → *Boot mode* Linux/Android (được ghi nhớ).
-4. OpenABL **v1.2** đi kèm image làm máy này boot Linux không hiện gì; **v1.3** thì boot được.
+4. **Vì sao lên v1.3:** OpenABL v1.2 (đi kèm image) cho **màn đen** khi chọn boot Linux; v1.3 thì boot được.
+   Lý do nhiều khả năng: mục boot của ROCKNIX không có device tree nên OpenABL lấy theo *Device model* — v1.2 không nhắc
+   khi chưa chọn model (kernel boot mà không có device tree → đen màn), còn v1.3 bắt chọn model trước khi boot
+   (và chỉ hiện model đúng SoC). Chưa kiểm chứng lại bằng cách cài lại 1.2. Chi tiết và cách xử lý khi màn đen:
+   [`docs/01-cai-rocknix-openabl.md`](docs/01-cai-rocknix-openabl.md).
 5. Lưu ý: cả OTA của TrimUI lẫn cơ chế update của ROCKNIX (`/usr/bin/updateabl`) đều **ghi đè abl** →
    sau các lần update có thể phải cài lại OpenABL v1.3.
 

@@ -44,8 +44,48 @@ hướng dẫn cài của ROCKNIX ở <https://rocknix.org/play/install/>. Mọi
   | v1.2 (24/10/2026) — **đi kèm image 20261202** (`openabl/` trên thẻ) | `b4431158f594f5b529f6c689c868b30c8cb56299034836151243c877c3d77f` | boot Linux không hiện gì |
   | **v1.3** (08/12/2026) — đang dùng | `20507ff56e2ebb9881f7ff125c12e7d972540de32777fce05cd0a993eebaa7e3` | **boot được** |
 
-  Nguyên nhân màn đen với v1.2 **không rõ** (có thể do chọn Device model trong menu, có thể do bản 1.3).
   Tải v1.3: <https://github.com/OpenHandheldCollective/OpenABL/releases/download/v1.3/abl_signed-SM6450.elf>.
+
+### Vì sao lên OpenABL 1.3 (và vì sao 1.2 đen màn)
+
+**Sự việc trên máy này**
+
+- v1.2 (file đi kèm image, ghi đúng cả 2 slot, đọc lại đối chiếu SHA‑256 khớp): chọn boot Linux → **màn đen / treo**, không vào được ROCKNIX.
+- Ghi v1.3 (cùng cách, file từ release upstream) → chọn lại *Device model* → **boot vào ROCKNIX được ngay**. Từ đó chỉ dùng 1.3.
+
+**Giải thích phù hợp nhất** (dựa trên tài liệu và changelog của OpenABL; **chưa tái kiểm** bằng cách cài lại 1.2):
+
+1. Mục boot của ROCKNIX (`loader/entries/rocknix.conf`) chỉ có `linux /KERNEL` và `options`, **không có dòng `devicetree`**.
+   README của OpenABL ghi: mục boot được nạp "with their initrds and either the entry's devicetree or the selected
+   device model's". ⇒ OpenABL phải lấy device tree từ **Device model**; không có thì kernel Linux arm64 không boot được.
+   Đã kiểm trên máy: kernel đang chạy nhận đúng device tree `trimui,tg4070 qcom,sm6450`, từ file duy nhất trên thẻ
+   `\dtbs\sm6450-trimui-tg4070.dtb`.
+2. v1.2 **không nhắc** khi chưa chọn Device model — boot "đi tiếp như cũ". Điều này ghi thẳng trong commit
+   [`7bc320c1`](https://github.com/OpenHandheldCollective/OpenABL/commit/7bc320c1) (10/11/2026, chỉ có trong 1.3)
+   *"menu: ask for a device model before booting Linux without one"*: từ 1.3, khi Boot mode là Linux mà chưa có
+   Device model và trên đĩa có devicetree, OpenABL hiện màn *"Couldn't boot Linux — no device model is set"*
+   rồi mở danh sách chọn model.
+3. 1.3 còn **chỉ liệt kê model đúng SoC đang chạy** (commit `50635125`), thay vì mọi file `.dtb` tìm được.
+4. Trên máy này 1.3 báo `settings: none in misc yet` — không kế thừa cài đặt của 1.2 (1.3 chuyển cài đặt sang một kho
+   ở cuối phân vùng `misc`), nên được yêu cầu chọn lại Device model; chọn xong là boot được.
+
+⇒ Nhiều khả năng màn đen với 1.2 là do **chưa chọn Device model**, chứ không hẳn là 1.2 không boot được máy này.
+Không kiểm chứng lại, vì phải ghi lại bootloader 2 lần, và 1.3 đang chạy ổn.
+
+**Hai sửa lỗi "màn đen" trong changelog 1.3 — không liên quan máy này** (đã loại trừ):
+
+- *"Fixed mainline kernels failing to boot with a black screen when their bootconfig already sets `androidboot.boot_devices`"* —
+  chỉ cho Android chạy kernel mainline, không phải cách ROCKNIX boot.
+- *"The splash and menu line up with the panel when the chosen devicetree sets a rotation"* — device tree của TG4070
+  không đặt xoay màn hình.
+
+**Vì vậy giữ 1.3:** bản mới nhất của upstream; nhắc chọn Device model; chỉ hiện model đúng SoC; `fastboot oem log` để lấy
+log khi không boot được; sửa nhiều lỗi nhận thẻ SD (thử lại ở tốc độ mặc định, cấp lại nguồn cho card bị kẹt);
+có *Reset OpenABL settings*. Lưu ý `updateabl` của ROCKNIX có thể ghi đè về bản đi kèm image (mục 4).
+
+**Khi gặp màn đen với OpenABL:** giữ **Vol−** lúc bật nguồn để vào menu → kiểm *Device model* (phải là
+`sm6450-trimui-tg4070`), *Boot mode* = Linux, *Boot source* đúng nơi có thẻ → *Start*. Ở menu 1.3:
+`fastboot oem log` gửi log của OpenABL về PC.
 
 ### Trình tự đã làm (từ Git Bash trên PC; máy đang ở Android, bật gỡ lỗi USB, cắm cáp)
 
