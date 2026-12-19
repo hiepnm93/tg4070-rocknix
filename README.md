@@ -7,7 +7,7 @@ Toàn bộ dưới đây đã **chạy thật trên một máy** trong tháng 12
 chính thức; làm theo thì rủi ro là của bạn. Phần có ích cho người khác nhất là **mục 3 — Fix Wi‑Fi**.
 
 1. Thiết bị và phiên bản
-2. Cài ROCKNIX + OpenABL
+2. Cài ROCKNIX + OpenABL (kèm tiểu mục **Vì sao lên OpenABL 1.3**)
 3. **Fix Wi‑Fi** (image 20261202 thiếu firmware WCN3990)
 4. SSH và USB
 5. Chép game từ Android sang
@@ -38,13 +38,40 @@ Steam chạy (Proton ARM64 + FEX), game Android đã chép sang được.
    `fastboot flash abl_*` **không được** (bootloader gốc trả `unknown command`) → ghi bằng `dd` từ trong Android
    với `adb root`: `tools/android-openabl.sh` rồi nâng lên v1.3 bằng `tools/android-openabl-upgrade.sh`.
 3. Giữ **Vol−** lúc bật nguồn → menu OpenABL → *Boot mode* Linux/Android (được ghi nhớ).
-4. **Vì sao lên v1.3:** OpenABL v1.2 (đi kèm image) cho **màn đen** khi chọn boot Linux; v1.3 thì boot được.
-   Lý do nhiều khả năng: mục boot của ROCKNIX không có device tree nên OpenABL lấy theo *Device model* — v1.2 không nhắc
-   khi chưa chọn model (kernel boot mà không có device tree → đen màn), còn v1.3 bắt chọn model trước khi boot
-   (và chỉ hiện model đúng SoC). Chưa kiểm chứng lại bằng cách cài lại 1.2. Chi tiết và cách xử lý khi màn đen:
-   [`docs/01-cai-rocknix-openabl.md`](docs/01-cai-rocknix-openabl.md).
+4. **Vì sao lên v1.3** (không dùng v1.2 đi kèm image): xem tiểu mục *Vì sao lên OpenABL 1.3* ngay bên dưới.
 5. Lưu ý: cả OTA của TrimUI lẫn cơ chế update của ROCKNIX (`/usr/bin/updateabl`) đều **ghi đè abl** →
    sau các lần update có thể phải cài lại OpenABL v1.3.
+
+### Vì sao lên OpenABL 1.3 (và vì sao 1.2 đen màn)
+
+**Sự việc trên máy này**
+
+- OpenABL **v1.2** (đi kèm image 20261202, ghi đúng cả 2 slot, hash khớp): chọn boot Linux → **màn đen / treo**, không vào được ROCKNIX.
+- OpenABL **v1.3** (ra 08/12/2026): chọn lại *Device model* → **boot vào ROCKNIX được ngay**. Từ đó chỉ dùng 1.3.
+
+**Lý do nhiều khả năng**
+
+1. Mục boot của ROCKNIX (`loader/entries/rocknix.conf`) chỉ có `linux /KERNEL` + `options`, **không có dòng `devicetree`**
+   → OpenABL phải lấy device tree theo *Device model* đang chọn. Không có device tree thì kernel không boot được.
+   (Đã kiểm trên máy: kernel đang chạy nhận đúng device tree `trimui,tg4070 qcom,sm6450`, từ file duy nhất trên thẻ
+   `\dtbs\sm6450-trimui-tg4070.dtb`.)
+2. **v1.2 không nhắc khi chưa chọn Device model** — cứ boot tiếp, và màn đen.
+   [Commit `7bc320c1`](https://github.com/OpenHandheldCollective/OpenABL/commit/7bc320c1) (10/11/2026, chỉ có trong 1.3)
+   sửa điều này: *"ask for a device model before booting Linux without one"*.
+3. **v1.3 chặn lại và bắt chọn model** trước khi boot Linux, và chỉ liệt kê model đúng SoC đang chạy (commit `50635125`).
+   1.3 không kế thừa cài đặt của 1.2 nên trên máy được yêu cầu chọn lại model; chọn xong là boot được.
+
+⇒ Nhiều khả năng màn đen với 1.2 là do **chưa chọn Device model**, chứ không hẳn 1.2 không boot được máy này.
+**Chưa kiểm chứng lại** bằng cách cài lại 1.2 (phải ghi lại bootloader 2 lần, và 1.3 đang chạy ổn).
+
+Hai sửa lỗi "màn đen" trong [changelog 1.3](https://github.com/OpenHandheldCollective/OpenABL/releases/tag/v1.3) **không liên quan**
+máy này (đã loại trừ): một cái chỉ cho Android chạy kernel mainline; cái kia cần device tree có đặt xoay màn hình (TG4070 không đặt).
+
+**Khi gặp màn đen với OpenABL:** giữ **Vol−** lúc bật nguồn để vào menu → kiểm *Device model* (phải là `sm6450-trimui-tg4070`),
+*Boot mode* = Linux, *Boot source* đúng nơi có thẻ → *Start*. Ở menu 1.3: `fastboot oem log` gửi log của OpenABL về PC.
+
+Ngoài ra 1.3 còn có: `fastboot oem log`, sửa nhiều lỗi nhận thẻ SD, *Reset OpenABL settings*, chỉ hiện model đúng SoC.
+Chi tiết đầy đủ: [`docs/01-cai-rocknix-openabl.md`](docs/01-cai-rocknix-openabl.md).
 
 ## 3. Fix Wi‑Fi — image 20261202 thiếu firmware ath10k
 
