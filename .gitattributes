@@ -1,0 +1,5 @@
+# Giữ LF cho mọi file văn bản: script chạy trên Linux (ROCKNIX/Android), không được có CR.
+* text=auto eol=lf
+*.bin binary
+*.png binary
+*.jpg binary

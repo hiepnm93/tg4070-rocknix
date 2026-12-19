@@ -1,0 +1,32 @@
+# Image hệ thống, bootloader, ROM, bản cài — quá lớn hoặc không thuộc về repo này
+*.img
+*.img.gz
+*.tar
+*.tar.gz
+*.elf
+*.iso
+*.zip
+*.7z
+*.exe
+*.dll
+*.cab
+*.msi
+
+# Dữ liệu riêng của từng máy: không đưa lên GitHub
+card-backup/
+backup-abl/
+image/
+image-esp/
+sd-backup*/
+openabl-*/
+google-usb-driver/
+stock-ota/
+shots/
+*.log
+*.jkr
+*.reg
+*.reg.orig
+
+# Python
+__pycache__/
+*.pyc

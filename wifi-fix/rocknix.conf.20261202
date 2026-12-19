@@ -1,0 +1,4 @@
+title      ROCKNIX
+version    20261202
+linux      /KERNEL
+options    boot=LABEL=ROCKNIX disk=LABEL=STORAGE quiet rootwait console=tty0 video=efifb:off gpt
